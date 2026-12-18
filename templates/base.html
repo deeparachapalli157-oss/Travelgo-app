@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}TravelGo — Cloud Travel Booking{% endblock %}</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --navy: #0f172a;
+      --slate: #334155;
+      --muted: #64748b;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --info: #0284c7;
+      --info-bg: #e0f2fe;
+      --radius: 14px;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* Navbar */
+    .navbar {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1.35rem;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #0284c7);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      list-style: none;
+    }
+    .nav-links a {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--slate);
+      transition: color 0.15s ease;
+    }
+    .nav-links a:hover { color: var(--primary); }
+
+    .nav-menu {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .user-chip {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .mobile-toggle {
+      display: none;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.4rem 0.65rem;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.65rem 1.2rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.93rem;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent {
+      background: var(--accent);
+      color: var(--navy);
+    }
+    .btn-accent:hover { background: var(--accent-dark); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--navy);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 0.45rem 0.85rem; font-size: 0.85rem; }
+
+    /* Container & Layout */
+    .container {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.5rem;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge-bus { background: #dbeafe; color: #1d4ed8; }
+    .badge-train { background: #ede9fe; color: #6d28d9; }
+    .badge-flight { background: #cffafe; color: #0e7490; }
+    .badge-hotel { background: #fef3c7; color: #b45309; }
+    .badge-luxury { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
+    .badge-budget { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-confirmed { background: var(--success-bg); color: var(--success); }
+    .badge-cancelled { background: var(--danger-bg); color: var(--danger); }
+
+    /* Forms */
+    .form-group { margin-bottom: 1rem; }
+    .form-label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--slate);
+      margin-bottom: 0.35rem;
+    }
+    .form-control {
+      width: 100%;
+      padding: 0.68rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: var(--navy);
+      background: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    /* Flash Messages */
+    .flash-stack {
+      max-width: 1200px;
+      width: 100%;
+      margin: 1rem auto 0;
+      padding: 0 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .flash-alert {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem 1.1rem;
+      border-radius: 12px;
+      font-size: 0.93rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .flash-success { background: var(--success-bg); color: #166534; border-color: #bbf7d0; }
+    .flash-error { background: var(--danger-bg); color: #991b1b; border-color: #fecaca; }
+    .flash-warning { background: var(--warning-bg); color: #92400e; border-color: #fde68a; }
+    .flash-info { background: var(--info-bg); color: #075985; border-color: #bae6fd; }
+    .flash-close {
+      background: none;
+      border: none;
+      font-size: 1.15rem;
+      cursor: pointer;
+      color: inherit;
+      opacity: 0.75;
+    }
+
+    /* Footer */
+    .footer {
+      background: var(--navy);
+      color: #cbd5e1;
+      padding: 2rem 1.25rem;
+      margin-top: auto;
+    }
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.88rem;
+    }
+    .aws-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .aws-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+    }
+
+    @media (max-width: 860px) {
+      .mobile-toggle { display: block; }
+      .nav-menu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 1rem 1.25rem;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+      .nav-menu.open { display: flex; }
+      .nav-links { flex-direction: column; align-items: flex-start; width: 100%; }
+      .nav-actions { width: 100%; flex-wrap: wrap; }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-icon">&#9992;</span>
+        <span>TravelGo</span>
+      </a>
+
+      <button type="button" class="mobile-toggle" id="mobileMenuBtn" aria-label="Toggle menu">&#9776;</button>
+
+      <div class="nav-menu" id="navMenu">
+        <ul class="nav-links" style="margin-left:1rem;">
+          <li><a href="{{ url_for('index') }}">Home</a></li>
+          <li><a href="{{ url_for('search', type='bus') }}">Buses</a></li>
+          <li><a href="{{ url_for('search', type='train') }}">Trains</a></li>
+          <li><a href="{{ url_for('search', type='flight') }}">Flights</a></li>
+          <li><a href="{{ url_for('search', type='hotel') }}">Hotels</a></li>
+          {% if current_user_email %}
+          <li><a href="{{ url_for('bookings') }}">My Bookings</a></li>
+          {% endif %}
+        </ul>
+
+        <div class="nav-actions">
+          {% if local_dev_mode %}
+          <span class="badge badge-warning" title="Running with local JSON database">Local Mode</span>
+          {% endif %}
+          {% if current_user_email %}
+          <span class="user-chip">{{ current_user_name }}</span>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Logout</a>
+          {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Log In</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Sign Up</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-stack">
+      {% for category, message in messages %}
+      <div class="flash-alert flash-{{ category }}">
+        <span>{{ message }}</span>
+        <button type="button" class="flash-close" onclick="this.parentElement.remove()">&times;</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <strong>TravelGo</strong> &mdash; Full-Stack Cloud Travel Booking Platform
+      </div>
+      <div class="aws-pills">
+        <span class="aws-pill">Amazon EC2</span>
+        <span class="aws-pill">Amazon DynamoDB</span>
+        <span class="aws-pill">Amazon SNS</span>
+        <span class="aws-pill">AWS IAM Role</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const btn = document.getElementById("mobileMenuBtn");
+      const menu = document.getElementById("navMenu");
+      if (btn && menu) {
+        if (window.innerWidth <= 860) {
+          menu.style.display = "";
+        }
+        btn.addEventListener("click", function () {
+          menu.classList.toggle("open");
+        });
+        window.addEventListener("resize", function () {
+          if (window.innerWidth > 860) {
+            menu.style.display = "flex";
+            menu.classList.remove("open");
+          } else {
+            menu.style.display = "";
+          }
+        });
+      }
+    })();
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

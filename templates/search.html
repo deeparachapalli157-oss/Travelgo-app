@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}Search &amp; Reserve — TravelGo{% endblock %}
+
+{% block extra_head %}
+<style>
+  .filter-card {
+    margin-bottom: 1.5rem;
+  }
+  .cat-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.1rem;
+  }
+  .cat-pill {
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--slate);
+    transition: all 0.15s ease;
+  }
+  .cat-pill.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.85rem;
+    align-items: end;
+  }
+  .tier-chips {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.9rem;
+    padding-top: 0.9rem;
+    border-top: 1px dashed var(--border);
+    align-items: center;
+  }
+  .tier-chip {
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+  }
+  .tier-chip.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 1.25rem;
+  }
+  .option-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.35rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .amenity-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.55rem;
+  }
+  .amenity-tag {
+    background: #f1f5f9;
+    color: var(--slate);
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .book-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .qty-select {
+    width: auto;
+    min-width: 115px;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.88rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.1rem;">
+  <div>
+    <h1 style="font-size:1.75rem; font-weight:800;">Search &amp; Reserve</h1>
+    <p style="color:var(--muted); font-size:0.95rem;">
+      Showing <strong>{{ results|length }}</strong> option{{ '' if results|length == 1 else 's' }}
+      for <strong>{{ travel_date }}</strong>
+    </p>
+  </div>
+</div>
+
+<div class="card filter-card">
+  <div class="cat-pills">
+    {% for cat, label in [('all', 'All Travel'), ('bus', 'Buses'), ('train', 'Trains'), ('flight', 'Flights'), ('hotel', 'Hotels')] %}
+    <a href="{{ url_for('search', type=cat, q=query, origin=origin, destination=destination, date=travel_date, tier=hotel_tier) }}"
+       class="cat-pill {% if selected_type == cat %}active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  <form method="GET" action="{{ url_for('search') }}" class="filter-grid">
+    <input type="hidden" name="type" value="{{ selected_type }}" />
+
+    <div>
+      <label class="form-label" for="q">Keyword / Provider</label>
+      <input class="form-control" type="text" id="q" name="q" value="{{ query }}" placeholder="e.g. SkyJet, Aurelia" />
+    </div>
+
+    <div>
+      <label class="form-label" for="origin">Origin / City</label>
+      <input class="form-control" type="text" id="origin" name="origin" value="{{ origin }}" placeholder="e.g. New York" />
+    </div>
+
+    <div>
+      <label class="form-label" for="destination">Destination</label>
+      <input class="form-control" type="text" id="destination" name="destination" value="{{ destination }}" placeholder="e.g. Boston" />
+    </div>
+
+    <div>
+      <label class="form-label" for="date">Travel Date</label>
+      <input class="form-control" type="date" id="date" name="date" value="{{ travel_date }}" min="{{ today_iso }}" />
+    </div>
+
+    <div>
+      <label class="form-label" for="tier">Hotel Tier</label>
+      <select class="form-control" id="tier" name="tier">
+        <option value="all" {% if hotel_tier == 'all' %}selected{% endif %}>All Tiers</option>
+        <option value="luxury" {% if hotel_tier == 'luxury' %}selected{% endif %}>Luxury</option>
+        <option value="budget" {% if hotel_tier == 'budget' %}selected{% endif %}>Budget</option>
+      </select>
+    </div>
+
+    <div style="display:flex; gap:0.5rem;">
+      <button type="submit" class="btn btn-primary" style="flex:1;">Apply</button>
+      <a href="{{ url_for('search', type=selected_type) }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  {% if selected_type in ('hotel', 'all') %}
+  <div class="tier-chips">
+    <span style="font-size:0.83rem; font-weight:700; color:var(--muted);">Quick Hotel Filter:</span>
+    <a href="{{ url_for('search', type='hotel', tier='all', q=query, origin=origin, date=travel_date) }}"
+       class="tier-chip {% if selected_type == 'hotel' and hotel_tier == 'all' %}active{% endif %}">All Hotels</a>
+    <a href="{{ url_for('search', type='hotel', tier='luxury', q=query, origin=origin, date=travel_date) }}"
+       class="tier-chip {% if hotel_tier == 'luxury' %}active{% endif %}">Luxury Hotels</a>
+    <a href="{{ url_for('search', type='hotel', tier='budget', q=query, origin=origin, date=travel_date) }}"
+       class="tier-chip {% if hotel_tier == 'budget' %}active{% endif %}">Budget Hotels</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if results %}
+<div class="results-grid">
+  {% for item in results %}
+  <div class="option-card">
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <div style="display:flex; gap:0.4rem; align-items:center;">
+          <span class="badge badge-{{ item.travel_type }}">{{ item.travel_type }}</span>
+          {% if item.travel_type == 'hotel' %}
+          <span class="badge badge-{{ item.tier }}">{{ item.tier }}</span>
+          {% endif %}
+        </div>
+        <span style="font-size:0.8rem; color:var(--muted); font-weight:600;">{{ item.id }}</span>
+      </div>
+
+      <h3 style="margin-top:0.65rem; font-size:1.15rem;">{{ item.provider }}</h3>
+      <p style="color:var(--muted); font-size:0.9rem;">{{ item.title }}</p>
+
+      {% if item.travel_type == 'hotel' %}
+      <p style="font-weight:700; margin-top:0.65rem;">Location: {{ item.origin }}</p>
+      <p style="font-size:0.88rem; color:var(--slate);">Guest Rating: &#9733; {{ item.rating }} / 5.0</p>
+      {% else %}
+      <p style="font-weight:700; margin-top:0.65rem;">{{ item.origin }} &rarr; {{ item.destination }}</p>
+      <p style="font-size:0.88rem; color:var(--slate);">
+        {{ item.departure }} &ndash; {{ item.arrival }} &bull; {{ item.duration }}
+        {% if item.cabin %} &bull; {{ item.cabin }}{% endif %}
+      </p>
+      {% endif %}
+
+      <div class="amenity-list">
+        {% for am in item.amenities %}
+        <span class="amenity-tag">{{ am }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:0.75rem;">
+        <div>
+          <span style="font-size:1.45rem; font-weight:800; color:var(--primary);">${{ item.price }}</span>
+          <span style="font-size:0.82rem; color:var(--muted);">
+            {% if item.travel_type == 'hotel' %}/ night{% else %}/ seat{% endif %}
+          </span>
+        </div>
+        <span style="font-size:0.78rem; color:var(--muted);">+ 8% taxes &amp; fees</span>
+      </div>
+
+      {% if item.travel_type == 'bus' %}
+      <div class="book-inline">
+        <span style="font-size:0.84rem; color:var(--slate); font-weight:600;">Choose exact seats on bus deck</span>
+        <a href="{{ url_for('bus_seats', bus_id=item.id, date=travel_date) }}" class="btn btn-primary btn-sm">
+          Select Seats &rarr;
+        </a>
+      </div>
+      {% else %}
+        {% if current_user_email %}
+        <form method="POST" action="{{ url_for('create_booking', travel_type=item.travel_type, item_id=item.id) }}" class="book-inline">
+          <input type="hidden" name="travel_date" value="{{ travel_date }}" />
+          <select name="quantity" class="form-control qty-select" data-unit-price="{{ item.price }}" onchange="updateEstimate(this)">
+            {% for n in range(1, 6) %}
+            <option value="{{ n }}">
+              {{ n }} {{ 'Night' if item.travel_type == 'hotel' else 'Passenger' }}{{ '' if n == 1 else 's' }}
+            </option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-primary btn-sm">
+            Reserve (<span class="est-total">${{ '%.2f'|format(item.price|float * 1.08) }}</span>)
+          </button>
+        </form>
+        {% else %}
+        <div class="book-inline">
+          <span style="font-size:0.84rem; color:var(--muted);">Sign in to confirm booking</span>
+          <a href="{{ url_for('login', next=request.full_path) }}" class="btn btn-outline btn-sm">Log In to Book</a>
+        </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align:center; padding:3rem 1.5rem;">
+  <h2 style="margin-bottom:0.5rem;">No matching travel options found</h2>
+  <p style="color:var(--muted); margin-bottom:1.25rem;">Try clearing one of your filters or switching travel modes.</p>
+  <a href="{{ url_for('search') }}" class="btn btn-primary">Show All Options</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function updateEstimate(selectEl) {
+    const unit = parseFloat(selectEl.getAttribute("data-unit-price")) || 0;
+    const qty = parseInt(selectEl.value, 10) || 1;
+    const total = (unit * qty * 1.08).toFixed(2);
+    const form = selectEl.closest("form");
+    const span = form.querySelector(".est-total");
+    if (span) {
+      span.textContent = "$" + total;
+    }
+  }
+</script>
+{% endblock %}

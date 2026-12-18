@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Select Bus Seats — {{ bus.provider }} | TravelGo{% endblock %}
+
+{% block extra_head %}
+<style>
+  .seat-layout-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.9fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .bus-shell {
+    background: #f8fafc;
+    border: 2px solid var(--border);
+    border-radius: 22px;
+    padding: 1.5rem;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+  .driver-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 2px dashed var(--border);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .seat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 28px 1fr 1fr;
+    gap: 0.55rem;
+    margin-bottom: 0.65rem;
+    align-items: center;
+  }
+  .aisle-marker {
+    text-align: center;
+    font-size: 0.72rem;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+  .seat-btn {
+    padding: 0.65rem 0.4rem;
+    border-radius: 10px;
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--navy);
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .seat-btn:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: #f0fdfa;
+  }
+  .seat-btn.selected {
+    background: var(--primary);
+    border-color: var(--primary-dark);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(15, 118, 110, 0.25);
+  }
+  .seat-btn.booked,
+  .seat-btn:disabled {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+    cursor: not-allowed;
+    text-decoration: line-through;
+    opacity: 0.8;
+  }
+
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 1.1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+  .legend-item { display: flex; align-items: center; gap: 0.4rem; }
+  .legend-box {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+
+  .selected-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    min-height: 30px;
+    margin: 0.5rem 0 1rem;
+  }
+  .seat-pill {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.45rem 0;
+    font-size: 0.94rem;
+  }
+  .summary-total {
+    border-top: 2px solid var(--border);
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--primary);
+  }
+
+  @media (max-width: 860px) {
+    .seat-layout-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+  <div>
+    <span class="badge badge-bus">Bus Seat Picker</span>
+    <h1 style="font-size:1.65rem; font-weight:800; margin-top:0.35rem;">{{ bus.provider }} &mdash; {{ bus.title }}</h1>
+    <p style="color:var(--muted);">
+      {{ bus.origin }} &rarr; {{ bus.destination }} &bull; Departs {{ bus.departure }} ({{ bus.duration }})
+    </p>
+  </div>
+
+  <form method="GET" action="{{ url_for('bus_seats', bus_id=bus.id) }}" style="display:flex; gap:0.5rem; align-items:end;">
+    <div>
+      <label class="form-label" for="dateSwitch">Change Travel Date</label>
+      <input class="form-control" type="date" id="dateSwitch" name="date" value="{{ travel_date }}" min="{{ today_iso }}" />
+    </div>
+    <button type="submit" class="btn btn-outline">Check Seats</button>
+  </form>
+</div>
+
+<div class="seat-layout-grid">
+  <div class="card">
+    <div class="legend">
+      <div class="legend-item"><span class="legend-box" style="background:#fff; border:2px solid #cbd5e1;"></span> Available</div>
+      <div class="legend-item"><span class="legend-box" style="background:var(--primary);"></span> Selected</div>
+      <div class="legend-item"><span class="legend-box" style="background:#fee2e2; border:1px solid #fca5a5;"></span> Already Booked</div>
+    </div>
+
+    <div class="bus-shell">
+      <div class="driver-bar">
+        <span>FRONT &bull; DOOR</span>
+        <span>DRIVER &#9788;</span>
+      </div>
+
+      {% for row in seat_rows %}
+      <div class="seat-row">
+        {% set left1 = row[0] %}
+        {% set left2 = row[1] %}
+        {% set right1 = row[2] %}
+        {% set right2 = row[3] %}
+
+        <button type="button"
+                class="seat-btn {% if left1 in booked_seats %}booked{% endif %}"
+                data-seat="{{ left1 }}"
+                {% if left1 in booked_seats %}disabled{% endif %}>
+          {{ left1 }}
+        </button>
+
+        <button type="button"
+                class="seat-btn {% if left2 in booked_seats %}booked{% endif %}"
+                data-seat="{{ left2 }}"
+                {% if left2 in booked_seats %}disabled{% endif %}>
+          {{ left2 }}
+        </button>
+
+        <div class="aisle-marker">{{ loop.index }}</div>
+
+        <button type="button"
+                class="seat-btn {% if right1 in booked_seats %}booked{% endif %}"
+                data-seat="{{ right1 }}"
+                {% if right1 in booked_seats %}disabled{% endif %}>
+          {{ right1 }}
+        </button>
+
+        <button type="button"
+                class="seat-btn {% if right2 in booked_seats %}booked{% endif %}"
+                data-seat="{{ right2 }}"
+                {% if right2 in booked_seats %}disabled{% endif %}>
+          {{ right2 }}
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.25rem; font-weight:800; margin-bottom:0.3rem;">Reservation Summary</h2>
+    <p style="font-size:0.88rem; color:var(--muted); margin-bottom:1rem;">
+      Date: <strong>{{ travel_date }}</strong> &bull; Fare per seat: <strong>${{ bus.price }}</strong>
+    </p>
+
+    <div>
+      <span class="form-label">Selected Seats (<span id="seatCount">0</span>)</span>
+      <div class="selected-pills" id="selectedSeatsPreview">
+        <span style="color:var(--muted); font-size:0.88rem;">Click seats on the bus map to select...</span>
+      </div>
+    </div>
+
+    <div class="summary-row">
+      <span>Base Fare</span>
+      <span id="subtotalText">$0.00</span>
+    </div>
+    <div class="summary-row">
+      <span>Taxes &amp; Service Fee (8%)</span>
+      <span id="taxText">$0.00</span>
+    </div>
+    <div class="summary-row summary-total">
+      <span>Total Payable</span>
+      <span id="totalText">$0.00</span>
+    </div>
+
+    <form method="POST" action="{{ url_for('bus_seats', bus_id=bus.id) }}" style="margin-top:1.25rem;" id="seatBookingForm">
+      <input type="hidden" name="travel_date" value="{{ travel_date }}" />
+      <input type="hidden" name="selected_seats" id="selectedSeatsInput" value="" />
+      <button type="submit" class="btn btn-primary" style="width:100%;" id="confirmSeatBtn" disabled>
+        Confirm Bus Booking
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const unitPrice = parseFloat("{{ bus.price }}");
+    const selected = new Set();
+    const buttons = document.querySelectorAll(".seat-btn:not(:disabled)");
+    const preview = document.getElementById("selectedSeatsPreview");
+    const countEl = document.getElementById("seatCount");
+    const subtotalEl = document.getElementById("subtotalText");
+    const taxEl = document.getElementById("taxText");
+    const totalEl = document.getElementById("totalText");
+    const hiddenInput = document.getElementById("selectedSeatsInput");
+    const submitBtn = document.getElementById("confirmSeatBtn");
+
+    function renderSummary() {
+      const list = Array.from(selected).sort();
+      countEl.textContent = list.length;
+      hiddenInput.value = list.join(",");
+      submitBtn.disabled = list.length === 0;
+
+      if (list.length === 0) {
+        preview.innerHTML = '<span style="color:var(--muted); font-size:0.88rem;">Click seats on the bus map to select...</span>';
+      } else {
+        preview.innerHTML = list.map(function (s) {
+          return '<span class="seat-pill">' + s + '</span>';
+        }).join("");
+      }
+
+      const subtotal = unitPrice * list.length;
+      const tax = subtotal * 0.08;
+      const total = subtotal + tax;
+      subtotalEl.textContent = "$" + subtotal.toFixed(2);
+      taxEl.textContent = "$" + tax.toFixed(2);
+      totalEl.textContent = "$" + total.toFixed(2);
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const seat = btn.getAttribute("data-seat");
+        if (selected.has(seat)) {
+          selected.delete(seat);
+          btn.classList.remove("selected");
+        } else {
+          selected.add(seat);
+          btn.classList.add("selected");
+        }
+        renderSummary();
+      });
+    });
+  })();
+</script>
+{% endblock %}

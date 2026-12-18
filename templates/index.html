@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+{% block title %}TravelGo — Book Buses, Trains, Flights & Hotels{% endblock %}
+
+{% block extra_head %}
+<style>
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #0f766e 60%, #0284c7 100%);
+    color: #fff;
+    border-radius: 20px;
+    padding: 3rem 2rem;
+    margin-bottom: 2.25rem;
+    box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.3);
+  }
+  .hero-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 0.3rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+  .hero h1 {
+    font-size: clamp(1.9rem, 3.8vw, 2.9rem);
+    line-height: 1.18;
+    margin-bottom: 0.85rem;
+    max-width: 780px;
+  }
+  .hero p {
+    color: #e2e8f0;
+    max-width: 660px;
+    font-size: 1.05rem;
+    margin-bottom: 1.75rem;
+  }
+
+  /* Quick Search Box */
+  .search-box {
+    background: #fff;
+    color: var(--navy);
+    border-radius: 16px;
+    padding: 1.25rem;
+    box-shadow: 0 18px 35px rgba(15, 23, 42, 0.2);
+  }
+  .mode-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .mode-tab {
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--slate);
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .mode-tab.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .search-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.85rem;
+    align-items: end;
+  }
+
+  /* Section Headings */
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin: 2rem 0 1rem;
+  }
+  .section-head h2 {
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+  .section-head a {
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+
+  .grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 1.15rem;
+  }
+  .travel-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.9rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .travel-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+  }
+  .price-tag {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .meta-line {
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .features-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .feature-tile {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.15rem;
+  }
+  .feature-tile h3 { font-size: 1rem; margin-bottom: 0.3rem; }
+  .feature-tile p { font-size: 0.88rem; color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <span class="hero-badge">Powered by AWS EC2 &bull; DynamoDB &bull; SNS &bull; IAM</span>
+  <h1>One Unified Cloud Platform for Buses, Trains, Flights &amp; Hotels</h1>
+  <p>
+    Compare routes in seconds, pick your exact bus seat interactively, filter Luxury or Budget stays,
+    and get instant booking &amp; cancellation alerts via Amazon SNS.
+  </p>
+
+  <div class="search-box">
+    <div class="mode-tabs" id="heroModeTabs">
+      <button type="button" class="mode-tab active" data-type="all">All Modes</button>
+      <button type="button" class="mode-tab" data-type="bus">Buses</button>
+      <button type="button" class="mode-tab" data-type="train">Trains</button>
+      <button type="button" class="mode-tab" data-type="flight">Flights</button>
+      <button type="button" class="mode-tab" data-type="hotel">Hotels</button>
+    </div>
+
+    <form action="{{ url_for('search') }}" method="GET" class="search-grid">
+      <input type="hidden" name="type" id="heroTypeInput" value="all" />
+
+      <div>
+        <label class="form-label" for="heroOrigin">From / City</label>
+        <input class="form-control" type="text" id="heroOrigin" name="origin" placeholder="e.g. New York" />
+      </div>
+
+      <div id="heroDestWrap">
+        <label class="form-label" for="heroDest">To</label>
+        <input class="form-control" type="text" id="heroDest" name="destination" placeholder="e.g. Boston, Miami" />
+      </div>
+
+      <div>
+        <label class="form-label" for="heroDate">Travel / Check-in Date</label>
+        <input class="form-control" type="date" id="heroDate" name="date" value="{{ today_iso }}" min="{{ today_iso }}" />
+      </div>
+
+      <div id="heroTierWrap" style="display:none;">
+        <label class="form-label" for="heroTier">Hotel Tier</label>
+        <select class="form-control" id="heroTier" name="tier">
+          <option value="all">All Tiers</option>
+          <option value="luxury">Luxury Only</option>
+          <option value="budget">Budget Only</option>
+        </select>
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Search Options</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="features-strip">
+  <div class="feature-tile">
+    <h3>Interactive Bus Seat Map</h3>
+    <p>Pick your preferred window or aisle seat on a live 32-seat coach layout synced with DynamoDB.</p>
+  </div>
+  <div class="feature-tile">
+    <h3>Luxury &amp; Budget Hotels</h3>
+    <p>Filter hand-picked 5-star suites or budget-friendly traveler stays across major cities.</p>
+  </div>
+  <div class="feature-tile">
+    <h3>Real-Time SNS Alerts</h3>
+    <p>Receive instant booking confirmations and cancellation notices via Amazon SNS.</p>
+  </div>
+  <div class="feature-tile">
+    <h3>Secure IAM Architecture</h3>
+    <p>Zero hardcoded AWS keys &mdash; EC2 communicates with DynamoDB and SNS using an IAM Role.</p>
+  </div>
+</section>
+
+<div class="section-head">
+  <h2>Featured Bus Routes</h2>
+  <a href="{{ url_for('search', type='bus') }}">View all buses &rarr;</a>
+</div>
+<div class="grid-cards">
+  {% for item in featured.bus %}
+  <div class="travel-card">
+    <div>
+      <span class="badge badge-bus">Bus</span>
+      <h3 style="margin-top:0.5rem;">{{ item.provider }}</h3>
+      <p class="meta-line">{{ item.title }}</p>
+      <p style="font-weight:700; margin-top:0.5rem;">{{ item.origin }} &rarr; {{ item.destination }}</p>
+      <p class="meta-line">{{ item.departure }} &bull; {{ item.duration }}</p>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="price-tag">${{ item.price }}</span>
+      <a href="{{ url_for('bus_seats', bus_id=item.id, date=today_iso) }}" class="btn btn-primary btn-sm">Pick Seats</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="section-head">
+  <h2>Featured Trains &amp; Flights</h2>
+  <a href="{{ url_for('search', type='flight') }}">Explore all &rarr;</a>
+</div>
+<div class="grid-cards">
+  {% for item in featured.train %}
+  <div class="travel-card">
+    <div>
+      <span class="badge badge-train">Train</span>
+      <h3 style="margin-top:0.5rem;">{{ item.provider }}</h3>
+      <p class="meta-line">{{ item.title }} ({{ item.cabin }})</p>
+      <p style="font-weight:700; margin-top:0.5rem;">{{ item.origin }} &rarr; {{ item.destination }}</p>
+      <p class="meta-line">{{ item.departure }} &bull; {{ item.duration }}</p>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="price-tag">${{ item.price }}</span>
+      <a href="{{ url_for('search', type='train', q=item.id) }}" class="btn btn-outline btn-sm">Reserve</a>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% for item in featured.flight %}
+  <div class="travel-card">
+    <div>
+      <span class="badge badge-flight">Flight</span>
+      <h3 style="margin-top:0.5rem;">{{ item.provider }}</h3>
+      <p class="meta-line">{{ item.title }} ({{ item.cabin }})</p>
+      <p style="font-weight:700; margin-top:0.5rem;">{{ item.origin }} &rarr; {{ item.destination }}</p>
+      <p class="meta-line">{{ item.departure }} &bull; {{ item.duration }}</p>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="price-tag">${{ item.price }}</span>
+      <a href="{{ url_for('search', type='flight', q=item.id) }}" class="btn btn-outline btn-sm">Reserve</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="section-head">
+  <h2>Featured Hotels (Luxury &amp; Budget)</h2>
+  <a href="{{ url_for('search', type='hotel') }}">Filter hotels &rarr;</a>
+</div>
+<div class="grid-cards">
+  {% for item in featured.hotel %}
+  <div class="travel-card">
+    <div>
+      <div style="display:flex; gap:0.4rem;">
+        <span class="badge badge-hotel">Hotel</span>
+        <span class="badge badge-{{ item.tier }}">{{ item.tier }}</span>
+      </div>
+      <h3 style="margin-top:0.5rem;">{{ item.provider }}</h3>
+      <p class="meta-line">{{ item.title }} &bull; {{ item.origin }}</p>
+      <p class="meta-line" style="margin-top:0.35rem;">Rating: &#9733; {{ item.rating }}/5.0</p>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="price-tag">${{ item.price }}<small style="font-size:0.75rem; color:var(--muted);">/night</small></span>
+      <a href="{{ url_for('search', type='hotel', tier=item.tier) }}" class="btn btn-outline btn-sm">Book Stay</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const tabs = document.querySelectorAll("#heroModeTabs .mode-tab");
+    const typeInput = document.getElementById("heroTypeInput");
+    const tierWrap = document.getElementById("heroTierWrap");
+    const destWrap = document.getElementById("heroDestWrap");
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        tabs.forEach(function (t) { t.classList.remove("active"); });
+        tab.classList.add("active");
+        const mode = tab.getAttribute("data-type");
+        typeInput.value = mode;
+
+        if (mode === "hotel") {
+          tierWrap.style.display = "block";
+          destWrap.style.display = "none";
+        } else {
+          tierWrap.style.display = "none";
+          destWrap.style.display = "block";
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

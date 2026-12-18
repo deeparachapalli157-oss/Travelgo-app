@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Create Account — TravelGo{% endblock %}
+
+{% block extra_head %}
+<style>
+  .auth-wrap {
+    max-width: 480px;
+    margin: 1.5rem auto;
+  }
+  .auth-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .auth-header h1 { font-size: 1.65rem; font-weight: 800; }
+  .auth-header p { color: var(--muted); font-size: 0.93rem; }
+  .pw-row { position: relative; }
+  .pw-toggle {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--primary);
+    cursor: pointer;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="card">
+    <div class="auth-header">
+      <h1>Create your TravelGo account</h1>
+      <p>Register once to reserve buses, trains, flights, and hotels.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('register') }}" id="registerForm">
+      <div class="form-group">
+        <label class="form-label" for="full_name">Full Name</label>
+        <input class="form-control" type="text" id="full_name" name="full_name" placeholder="Alex Johnson" required />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input class="form-control" type="email" id="email" name="email" placeholder="alex@example.com" required />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="phone">Phone Number</label>
+        <input class="form-control" type="tel" id="phone" name="phone" placeholder="+1 555-0142" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password (min 6 characters)</label>
+        <div class="pw-row">
+          <input class="form-control" type="password" id="password" name="password" minlength="6" required />
+          <button type="button" class="pw-toggle" onclick="togglePw('password', this)">Show</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm Password</label>
+        <div class="pw-row">
+          <input class="form-control" type="password" id="confirm_password" name="confirm_password" minlength="6" required />
+          <button type="button" class="pw-toggle" onclick="togglePw('confirm_password', this)">Show</button>
+        </div>
+      </div>
+
+      <p id="pwMismatch" style="color:var(--danger); font-size:0.85rem; font-weight:600; display:none; margin-bottom:0.8rem;">
+        Passwords do not match.
+      </p>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">Create Account</button>
+    </form>
+
+    <p style="text-align:center; margin-top:1.15rem; font-size:0.9rem; color:var(--muted);">
+      Already have an account? <a href="{{ url_for('login') }}" style="color:var(--primary); font-weight:700;">Log In</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function togglePw(id, btn) {
+    const input = document.getElementById(id);
+    if (input.type === "password") {
+      input.type = "text";
+      btn.textContent = "Hide";
+    } else {
+      input.type = "password";
+      btn.textContent = "Show";
+    }
+  }
+
+  document.getElementById("registerForm").addEventListener("submit", function (e) {
+    const p1 = document.getElementById("password").value;
+    const p2 = document.getElementById("confirm_password").value;
+    const msg = document.getElementById("pwMismatch");
+    if (p1 !== p2) {
+      e.preventDefault();
+      msg.style.display = "block";
+    } else {
+      msg.style.display = "none";
+    }
+  });
+</script>
+{% endblock %}

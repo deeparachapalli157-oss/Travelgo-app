@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}My Bookings &amp; History — TravelGo{% endblock %}
+
+{% block extra_head %}
+<style>
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .kpi-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.15rem;
+    box-shadow: var(--shadow);
+  }
+  .kpi-num { font-size: 1.8rem; font-weight: 800; color: var(--navy); }
+  .kpi-lbl { font-size: 0.84rem; color: var(--muted); font-weight: 600; }
+
+  .dash-tabs {
+    display: flex;
+    gap: 0.65rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.75rem;
+  }
+  .dash-tab {
+    padding: 0.55rem 1.1rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--slate);
+  }
+  .dash-tab.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .booking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .booking-item {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.2rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: var(--shadow);
+  }
+  .history-item {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    padding: 0.95rem 1.1rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .history-item.cancelled { border-left-color: var(--danger); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+  <div>
+    <h1 style="font-size:1.75rem; font-weight:800;">My Travel Dashboard</h1>
+    <p style="color:var(--muted);">Manage active reservations, review booking summaries, and inspect DynamoDB history.</p>
+  </div>
+  <a href="{{ url_for('search') }}" class="btn btn-primary">+ New Booking</a>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-lbl">Total Bookings</div>
+    <div class="kpi-num">{{ total_count }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-lbl">Confirmed</div>
+    <div class="kpi-num" style="color:var(--success);">{{ confirmed_count }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-lbl">Cancelled</div>
+    <div class="kpi-num" style="color:var(--danger);">{{ cancelled_count }}</div>
+  </div>
+</div>
+
+<div class="dash-tabs">
+  <button type="button" class="dash-tab active" data-panel="bookingsPanel">Reservations ({{ bookings|length }})</button>
+  <button type="button" class="dash-tab" data-panel="historyPanel">Activity History ({{ history|length }})</button>
+</div>
+
+<div id="bookingsPanel">
+  <div style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+    <a href="{{ url_for('bookings', status='ALL') }}"
+       class="btn btn-sm {% if status_filter == 'ALL' %}btn-primary{% else %}btn-outline{% endif %}">All</a>
+    <a href="{{ url_for('bookings', status='CONFIRMED') }}"
+       class="btn btn-sm {% if status_filter == 'CONFIRMED' %}btn-primary{% else %}btn-outline{% endif %}">Confirmed</a>
+    <a href="{{ url_for('bookings', status='CANCELLED') }}"
+       class="btn btn-sm {% if status_filter == 'CANCELLED' %}btn-primary{% else %}btn-outline{% endif %}">Cancelled</a>
+  </div>
+
+  {% if bookings %}
+  <div class="booking-list">
+    {% for b in bookings %}
+    <div class="booking-item">
+      <div>
+        <div style="display:flex; gap:0.45rem; align-items:center; margin-bottom:0.35rem;">
+          <span class="badge badge-{{ b.travel_type }}">{{ b.travel_type }}</span>
+          <span class="badge {% if b.status == 'CONFIRMED' %}badge-confirmed{% else %}badge-cancelled{% endif %}">{{ b.status }}</span>
+          <span style="font-size:0.82rem; font-weight:700; color:var(--muted);">{{ b.booking_id }}</span>
+        </div>
+        <h3 style="font-size:1.1rem;">{{ b.provider_name }} &mdash; {{ b.title }}</h3>
+        <p style="font-size:0.9rem; color:var(--slate);">
+          {% if b.travel_type == 'hotel' %}
+            {{ b.origin }} ({{ b.hotel_tier|title }} Hotel) &bull; {{ b.passengers }} night{{ '' if b.passengers == 1 else 's' }}
+          {% else %}
+            {{ b.origin }} &rarr; {{ b.destination }}
+            {% if b.seats %} &bull; Seats: <strong>{{ b.seats|join(', ') }}</strong>{% endif %}
+          {% endif %}
+          &bull; Date: <strong>{{ b.travel_date }}</strong>
+        </p>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+        <div style="text-align:right; margin-right:0.35rem;">
+          <div style="font-size:1.2rem; font-weight:800; color:var(--primary);">${{ b.total_price }}</div>
+          <div style="font-size:0.76rem; color:var(--muted);">Total</div>
+        </div>
+        <a href="{{ url_for('booking_summary', booking_id=b.booking_id) }}" class="btn btn-outline btn-sm">View Summary</a>
+        {% if b.status == 'CONFIRMED' %}
+        <form method="POST" action="{{ url_for('cancel_booking', booking_id=b.booking_id) }}"
+              onsubmit="return confirm('Cancel booking {{ b.booking_id }} and send SNS cancellation alert?');">
+          <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center; padding:2.5rem;">
+    <h3>No bookings found</h3>
+    <p style="color:var(--muted); margin:0.4rem 0 1rem;">Start exploring buses, trains, flights, or hotels to create your first booking.</p>
+    <a href="{{ url_for('search') }}" class="btn btn-primary">Explore Travel Options</a>
+  </div>
+  {% endif %}
+</div>
+
+<div id="historyPanel" style="display:none;">
+  {% if history %}
+    {% for h in history %}
+    <div class="history-item {% if h.action == 'BOOKING_CANCELLED' %}cancelled{% endif %}">
+      <div>
+        <div style="font-size:0.78rem; font-weight:800; color:var(--muted); text-transform:uppercase;">
+          {{ h.action.replace('_', ' ') }} &bull; {{ h.event_time[:19].replace('T', ' ') }} UTC
+        </div>
+        <div style="font-weight:700; margin-top:0.2rem;">{{ h.summary }}</div>
+        {% if h.booking_id != 'N/A' %}
+        <div style="font-size:0.84rem; color:var(--slate);">Reference: {{ h.booking_id }}</div>
+        {% endif %}
+      </div>
+      {% if h.amount and h.amount|float > 0 %}
+      <div style="font-weight:800; color:var(--navy);">${{ h.amount }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="card" style="text-align:center; padding:2rem;">
+    <p style="color:var(--muted);">No activity history recorded yet.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const tabs = document.querySelectorAll(".dash-tab");
+    const bookingsPanel = document.getElementById("bookingsPanel");
+    const historyPanel = document.getElementById("historyPanel");
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        tabs.forEach(function (t) { t.classList.remove("active"); });
+        tab.classList.add("active");
+        const target = tab.getAttribute("data-panel");
+        bookingsPanel.style.display = target === "bookingsPanel" ? "block" : "none";
+        historyPanel.style.display = target === "historyPanel" ? "block" : "none";
+      });
+    });
+  })();
+</script>
+{% endblock %}
